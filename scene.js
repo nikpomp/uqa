@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { kukur, live, sitting, sprites, toon, ink } from './dog.js?v=6';
+import { kukur, live, sitting, sprites, toon, ink, readyDog, readySit } from './dog.js?v=17';
 const still = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const INK = toon('#16233f'), RED = toon('#e0364c'), YEL = toon('#ffc629'), WH = toon('#ffffff'), LINE = ink(.016), THIN = ink(.007);
 const add = (p, g, m, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, line = null) => { const o = new T.Mesh(g, m); o.position.set(x, y, z); o.rotation.set(rx, ry, rz); o.castShadow = o.receiveShadow = true; if (line) o.add(new T.Mesh(g, line)); p.add(o); return o; };
@@ -30,7 +30,10 @@ const run = (el, S, size, tick) => {
   S.r.setAnimationLoop(n => { const dt = Math.min(.05, (n - p) / 1000); p = n; if (!on) return; if (!still) t += dt; tick(t, still ? 0 : dt); S.r.render(S.s, S.c); });
 };
 
-try { /* Studio hero: Kukur follows the offer */
+/* The lower scenes are built only when the visitor gets close to them. */
+const near = (id, make) => { const o = new IntersectionObserver(e => { if (!e.some(x => x.isIntersecting)) return; o.disconnect(); readyDog().then(make).catch(e => console.warn('3D scene unavailable: ' + id, e)); }, { rootMargin: '900px' }); o.observe(document.getElementById(id)); };
+
+readySit().then(() => { /* Studio hero: Kukur follows the offer */
   const el = document.getElementById('hero3d'), hero = document.getElementById('top'), offer = document.getElementById('offer'), S = stage(el, 26), K = sitting(), TH = -1.27; S.s.add(K.g); K.g.rotation.y = TH; K.g.position.x = -.05; S.r.shadowMap.type = T.PCFSoftShadowMap;
   const fl = new T.Mesh(new T.PlaneGeometry(14, 10), new T.ShadowMaterial({ color: '#040c26', opacity: .42 })); fl.rotation.x = -Math.PI / 2; fl.receiveShadow = true; S.s.add(fl);
   const c = document.createElement('canvas'); c.width = c.height = 256; const q = c.getContext('2d'), gr = q.createRadialGradient(128, 128, 10, 128, 128, 126); gr.addColorStop(0, 'rgba(3,9,30,.8)'); gr.addColorStop(.55, 'rgba(3,9,30,.42)'); gr.addColorStop(1, 'rgba(3,9,30,0)'); q.fillStyle = gr; q.fillRect(0, 0, 256, 256); const bl = new T.Mesh(new T.PlaneGeometry(2.1, 1.7), new T.MeshBasicMaterial({ map: new T.CanvasTexture(c), transparent: true, depthWrite: false })); bl.rotation.x = -Math.PI / 2; bl.position.set(0, .004, 0); S.s.add(bl);
@@ -42,15 +45,20 @@ try { /* Studio hero: Kukur follows the offer */
   run(el, S, (w, h) => { W = w; H = h; P.x ||= w * .3; P.y ||= h * .35; const wide = w > 760; S.c.position.set(0, 1.28, wide ? Math.max(6.05, 8.2 * h / w) : Math.max(5.4, 4.5 * h / w)); S.c.lookAt(0, wide ? 1.1 : 1, 0); wide ? S.c.setViewOffset(w, h, -w * (w < 1000 ? .13 : .035), 0, w, h) : S.c.clearViewOffset(); }, (t, dt) => {
     const now = performance.now(); if (now - since > 4000 || document.hidden) { frames = 0; since = now; } else if (++frames && now - since > 1500) { const fps = frames / (now - since) * 1000; if (!settled) { if (level && fps < before * 1.12) { quality(level - 1); settled = true; } else if (fps < 45 && level < 3) { before = fps; quality(level + 1); } else settled = true; } frames = 0; since = now; }
     if (!paused && now - last > 2600) { lap += dt * .75; const tx = W * (.52 + .3 * Math.cos(lap)), ty = H * (.36 + .24 * Math.sin(lap * 1.7)); P.x += (tx - P.x) * .05; P.y += (ty - P.y) * .05; }
-    nose.set(.49, -.045, 0); K.head.localToWorld(nose); nose.project(S.c); const nx = (nose.x * .5 + .5) * W, ny = (-nose.y * .5 + .5) * H, dx = P.x - nx, dy = P.y - ny, dist = Math.hypot(dx, dy);
-    const yt = Math.max(-.95, Math.min(.95, (P.x - W * (W < 760 ? .5 : W < 1000 ? .63 : .535)) / (H * .62))), pt = Math.max(-.42, Math.min(.5, -(P.y - H * .3) / (H * .85))); const e = 1 - Math.pow(.0025, dt || .016); yaw += (yt - yaw) * e; pitch += (pt - pitch) * e; const o = live(K, t);
-    K.tail.rotation.set(0, Math.sin(t * (speed > 20 ? 9 : 4)) * .1, 0); K.head.rotation.y = -Math.PI / 2 + yaw - TH; K.head.rotation.z = pitch + o * .14; K.head.rotation.x = yaw * -.12 + Math.sin(t * .8) * .02; for (const y of K.eyes) { y.rotation.y = y.userData.base * .55 + (yt - yaw) * .5 + yaw * .22; y.rotation.z = (pt - pitch) * .5 + pitch * .2; } K.g.scale.y = 1 + Math.sin(t * 2) * .004;
+    nose.set(.33, -.03, 0); K.head.localToWorld(nose); nose.project(S.c); const nx = (nose.x * .5 + .5) * W, ny = (-nose.y * .5 + .5) * H, dx = P.x - nx, dy = P.y - ny, dist = Math.hypot(dx, dy);
+    const yt = Math.max(-.95, Math.min(.95, (P.x - W * (W < 760 ? .5 : W < 1000 ? .63 : .535)) / (H * .62))), pt = Math.max(-.42, Math.min(.5, -(P.y - H * .3) / (H * .85))); const e = 1 - Math.pow(.0025, dt || .016); yaw += (yt - yaw) * e; pitch += (pt - pitch) * e; const o = live(K, t); K.jaw.rotation.z -= .06;
+    K.tail.rotation.set(0, Math.sin(t * (speed > 20 ? 9 : 4)) * .1, 0); K.head.rotation.y = -Math.PI / 2 + yaw - TH; K.head.rotation.z = pitch + o * .14; K.head.rotation.x = yaw * -.12 + Math.sin(t * .8) * .02; for (const y of K.eyes) { y.rotation.y = y.userData.base * .55 + (yt - yaw) * .5 + yaw * .22; y.rotation.z = (pt - pitch) * .5 + pitch * .2; } K.g.scale.y = 1 + Math.sin(t * 2) * .004; const bt = (t + Math.sin(t * .37) * 1.3) % 4.2, blink = bt < .2 ? Math.sin(bt / .2 * Math.PI) : 0; for (const l of K.lids) l.rotation.z = -.08 - blink * .95 + pitch * .15;
     offer.style.transform = `translate(${P.x + el.offsetLeft}px,${P.y + el.offsetTop}px)`; speed *= .94; if (dist < 38 && now - cool > 2500 && !paused) { cool = now; dispatchEvent(new Event('kukur-caught')); }
     const v = Math.abs(dy) < 60 ? '' : dy < 0 ? 'Up' : 'Down', u = Math.abs(dx) < 60 ? '' : dx < 0 ? 'left' : 'right', say = now - cool < 1500 ? 'Got it!' : v && u ? `${v} ${u}` : v || (u ? u[0].toUpperCase() + u.slice(1) : 'Right here'), mood = now - cool < 1500 ? 'Very proud' : paused ? 'Resting' : dist < 130 ? 'So close' : speed > 60 ? 'Excited' : 'Curious';
     if (say + mood !== shown) { shown = say + mood; $('wDir').textContent = say; $('wMood').textContent = mood; } const m = Math.max(Math.hypot(dx / W, dy / H) * 2, 1); $('wDot').setAttribute('transform', `translate(${dx / W * 2 / m * 38} ${dy / H * 2 / m * 38})`); });
-} catch (e) { console.warn('3D studio hero unavailable', e); }
+  hero.classList.add('ready'); performance.mark('kukur-ready');
+}).catch(e => console.warn('3D studio hero unavailable', e)).then(() => setTimeout(() => {
+  readyDog().then(() => { window.kukurSprites = sprites(); }).catch(e => console.warn('Walking sprite unavailable', e));
+  startScenes();
+}, 300));
+function startScenes() {
 
-try { /* Street */
+near('stage', () => { /* Street */
   const el = document.getElementById('stage'), S = stage(el, 32), A = auto(), K = kukur(), ride = new T.Group(); ride.add(A.g, K.g); K.g.position.set(-.2, 2.34, 0); K.g.scale.setScalar(1.12); S.s.add(ride); ride.rotation.y = -.42;
   add(S.s, new T.PlaneGeometry(90, 7), toon('#5d6f99'), 0, 0, .4, -Math.PI / 2); add(S.s, new T.PlaneGeometry(90, .5), WH, 0, .02, -3.3, -Math.PI / 2); add(S.s, new T.PlaneGeometry(90, 30), toon('#c9dcec'), 0, -.02, -14, -Math.PI / 2);
   const dash = [], city = [], sky = [], cols = ['#f7f3ea', '#bfe6ee', '#f6c08e', '#8fb8ea', '#f2f6f8', '#f4a3a6'].map(c => toon(c)), win = toon('#4a78b8'), lit = new T.MeshBasicMaterial({ color: '#e6f7fc' }), leaf = toon('#3fae7a');
@@ -64,20 +72,21 @@ try { /* Street */
     for (const w of A.wheels) w.rotation.z -= dt * 7; for (const d of dash) { d.position.x -= dt * 2.4; if (d.position.x < -24) d.position.x += 48; } for (const c of sky) { c.position.x -= dt * .25; if (c.position.x < -28) c.position.x += 56; }
     for (const b of city) { b.position.x -= dt * 1.1; if (b.position.x < -24) b.position.x += 48.6; const k = Math.min(1, Math.max(0, (b.position.x - edge) / 1.3)); b.visible = k > 0; b.scale.y = Math.max(.001, k * k * (3 - 2 * k)); }
     ride.position.y = Math.abs(Math.sin(t * 6)) * .03; const o = live(K, t); K.g.position.y = 2.34 + o * .06; K.head.rotation.y = -.55 - mx * .8; K.head.rotation.z = -my * .35 + o * .2; K.g.rotation.z = Math.sin(t * 3) * .012; });
-} catch (e) { console.warn('3D street unavailable', e); }
+});
 
-try { /* Outfit studio */
+near('studio', () => { /* Outfit studio */
   const el = document.getElementById('studio'), S = stage(el, 30), K = kukur(), P = new T.Group(), inner = K.g; inner.position.x = -.1; P.add(inner); S.s.add(P); add(S.s, cyl(1.35, 1.5, .2, 60), toon('#1f5fd0'), 0, -.1, 0, 0, 0, 0, LINE); add(S.s, cyl(1.37, 1.37, .05, 60), WH, 0, -.026, 0, 0, 0, 0, LINE);
   const H = K.head, sets = [], set = f => { const h = new T.Group(), b = new T.Group(); f(h, b); H.add(h); inner.add(b); sets.push([h, b]); }, BLUE = toon('#1f5fd0');
   set((h, b) => { const c = new T.PlaneGeometry(.86, .95, 20, 14), v = c.attributes.position; for (let i = 0; i < v.count; i++) { const x = v.getX(i), y = v.getY(i), f = .5 - x / .86; v.setY(i, y * (.42 + .58 * f)); v.setZ(i, .035 * Math.sin(y * 16) * f - y * y * .75 + f * f * .1); } c.computeVertexNormals(); add(b, c, toon('#e0364c', { side: T.DoubleSide }), .1, 1.36, 0, -Math.PI / 2, .04, 0);
-    add(h, new T.TorusGeometry(.198, .026, 10, 44), INK, -.005, .06, 0, Math.PI / 2); for (const s of [1, -1]) add(h, new T.TorusGeometry(.057, .02, 12, 30), INK, .2, .057, .118 * s, 0, Math.PI / 2 - .62 * s, 0); });
+    add(h, new T.TorusGeometry(.198, .026, 10, 44), INK, -.005, .06, 0, Math.PI / 2); for (const s of [1, -1]) add(h, new T.TorusGeometry(.07, .018, 12, 36), INK, .185, .047, .112 * s, 0, Math.PI / 2 - .62 * s, 0); });
   set((h, b) => { add(h, cyl(.15, .135, .15), WH, .0, .26, 0, 0, 0, 0, THIN); for (let i = 0; i < 6; i++) add(h, ball(.095), WH, Math.cos(i * 1.047) * .1, .375, Math.sin(i * 1.047) * .1); add(h, ball(.12), WH, 0, .42, 0); const s = toon('#ffc629'); add(b, new T.TorusGeometry(.085, .014, 10, 28), INK, .52, .16, .62, 0, .6, 0); add(b, cyl(.17, .13, .12), INK, .52, .14, .62, 0, 0, 0, THIN); add(b, ball(.13), s, .52, .17, .62).scale.y = .5; });
-  set((h, b) => { for (const s of [1, -1]) { add(h, new T.TorusGeometry(.066, .011, 10, 30), INK, .235, .057, .125 * s, 0, Math.PI / 2 - .5 * s, 0); add(h, cyl(.008, .008, .25), INK, .09, .075, .188 * s, 0, 0, Math.PI / 2); } add(h, cyl(.009, .009, .13), INK, .262, .075, 0, Math.PI / 2); add(b, box(.025, .24, .18, .01), WH, .84, .82, 0, 0, 0, -.05, THIN); add(b, box(.03, .07, .18, .008), BLUE, .843, .9, 0, 0, 0, -.05); add(b, box(.03, .09, .08, .01), YEL, .845, .8, .035, 0, 0, -.05); });
-  set((h, b) => { const d = add(h, new T.SphereGeometry(.212, 36, 18, 0, 7, 0, 1.4), BLUE, .0, .05, 0, 0, 0, .05, THIN); d.scale.set(1, .95, .98); add(h, box(.22, .02, .28, .01), BLUE, .25, .155, 0, 0, 0, -.12, THIN); const k = new T.Group(); k.position.set(.3, 0, .75); k.rotation.z = -.12; add(k, box(.08, .72, .2, .035), toon('#f1cf98'), 0, .38, 0, 0, 0, 0, THIN); add(k, cyl(.03, .03, .36), RED, 0, .9, 0, 0, 0, 0, THIN); b.add(k); add(b, ball(.085), RED, .72, .085, .72, 0, 0, 0, THIN); });
+  set((h, b) => { for (const s of [1, -1]) { add(h, new T.TorusGeometry(.074, .01, 10, 36), INK, .205, .047, .115 * s, 0, Math.PI / 2 - .5 * s, 0); add(h, cyl(.008, .008, .25), INK, .09, .075, .188 * s, 0, 0, Math.PI / 2); } add(h, cyl(.009, .009, .13), INK, .262, .075, 0, Math.PI / 2); add(b, box(.025, .24, .18, .01), WH, .84, .82, 0, 0, 0, -.05, THIN); add(b, box(.03, .07, .18, .008), BLUE, .843, .9, 0, 0, 0, -.05); add(b, box(.03, .09, .08, .01), YEL, .845, .8, .035, 0, 0, -.05); });
+  set((h, b) => { const d = add(h, new T.SphereGeometry(.285, 40, 20, 0, 7, 0, 1.15), BLUE, -.05, .055, 0, 0, 0, 0, THIN); d.scale.set(1, 1, .96); add(h, ball(.022), YEL, -.05, .345, 0); add(h, box(.2, .02, .3, .01), BLUE, .27, .172, 0, 0, 0, -.1, THIN); const k = new T.Group(); k.position.set(.3, 0, .75); k.rotation.z = -.12; add(k, box(.08, .72, .2, .035), toon('#f1cf98'), 0, .38, 0, 0, 0, 0, THIN); add(k, cyl(.03, .03, .36), RED, 0, .9, 0, 0, 0, 0, THIN); b.add(k); add(b, ball(.085), RED, .72, .085, .72, 0, 0, 0, THIN); });
   set((h, b) => { const k = new T.Group(); k.position.set(-.3, 2.28, -.35); k.rotation.set(.1, .5, .15); add(k, box(.56, .56, .03, .01), RED, 0, 0, 0, 0, 0, Math.PI / 4, THIN); add(k, box(.36, .36, .04, .01), YEL, 0, 0, 0, 0, 0, Math.PI / 4); add(k, box(.025, .78, .06, .01), INK); for (let i = 0; i < 3; i++) add(k, box(.15, .07, .02, .01), BLUE, .05 * (i % 2), -.48 - i * .12, 0, 0, 0, i % 2 ? .4 : -.4); b.add(k); b.add(new T.Line(new T.BufferGeometry().setFromPoints([new T.Vector3(-.3, 2.25, -.35), new T.Vector3(.5, 1.28, -.18)]), new T.LineBasicMaterial({ color: '#16233f' }))); });
   const wear = () => sets.forEach(([h, b], i) => h.visible = b.visible = i === (window.kukurOutfit || 0)); addEventListener('kukur-outfit', wear); wear();
   let drag = null, ry = -.75; el.addEventListener('pointerdown', e => { drag = e.clientX; el.setPointerCapture(e.pointerId); }); el.addEventListener('pointermove', e => { if (drag !== null) { ry += (e.clientX - drag) * .01; drag = e.clientX; } }); for (const n of ['pointerup', 'pointercancel']) el.addEventListener(n, () => drag = null);
   run(el, S, (w, h) => { S.c.position.set(0, 1.9, Math.max(5.7, 5.4 * h / w)); S.c.lookAt(0, 1.14, 0); }, (t, dt) => { if (drag === null) ry += dt * .12; P.rotation.y = ry; const o = live(K, t); H.rotation.z = o * .2 + Math.sin(t * 1.3) * .035; H.rotation.y = Math.sin(t * .7) * .16; });
-} catch (e) { console.warn('3D studio unavailable', e); }
+});
+}
 
-try { window.kukurSprites = sprites(); } catch (e) { console.warn('Walking sprite unavailable', e); }
+

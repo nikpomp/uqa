@@ -143,7 +143,7 @@ const K = [
   [/big|enterprise|large|corporate|brand/i, 'Big companies can run a city takeover, own a new mascot, and test two messages in two areas.', 'big'],
   [/shop|store|kirana|ration|rasan|salon|cafe|restaurant|gym|dukan/i, 'For a local shop, start with a counter QR card and bikes that loop around your neighbourhood.', 'shops'],
   [/avatar|influencer|mascot|character|video|reel|social/i, 'We can use me, create an original character, or make an avatar of a real person with their written consent.', 'avatars'],
-  [/track|qr|scan|result|report|roi/i, 'Each channel gets its own QR code, so you can compare bikes, autos, shops and videos.', 'track'],
+  [/track|qr|scan|result|report|roi/i, 'Each channel gets its own QR code. Open “View my advertisement” to see charts of what each one brings, and save a free PDF report.', 'track'],
   [/festival|diwali|holi|ugadi|sankranti|occasion/i, 'Festival campaigns get a themed design and their own coupon. Tick “Add a festival theme” in the estimator.', 'estimate'],
   [/permission|legal|allowed|rto/i, 'Outdoor ads need the right permissions first, so we check that before anything goes on the road.'],
   [/bike|auto|cab|rickshaw|vehicle/i, 'Your ad can go on bikes, autos and cabs. Bikes suit one neighbourhood, and autos cover more of the city.', 'estimate'],
@@ -174,3 +174,7 @@ $('cForm').onsubmit = e => { e.preventDefault(); const v = $('cIn').value.trim()
 const open = o => { $('chat').hidden = !o; $('chatBtn').setAttribute('aria-expanded', o); (o ? $('cIn') : $('chatBtn')).focus(); };
 $('chatBtn').onclick = () => open($('chat').hidden); $('chatX').onclick = () => open(false); addEventListener('keydown', e => { if (e.key === 'Escape' && !$('chat').hidden) open(false); });
 }
+
+/* Show which part of the page you are in */
+const links = [...document.querySelectorAll('nav a[href^="#"]')], spot = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) links.forEach(l => { const on = l.hash === '#' + e.target.id; l.classList.toggle('here', on); on ? l.setAttribute('aria-current', 'true') : l.removeAttribute('aria-current'); }); }), { rootMargin: '-40% 0px -55%' });
+document.querySelectorAll('main > section[id]').forEach(s => spot.observe(s));
