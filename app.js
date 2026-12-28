@@ -22,7 +22,8 @@ const bark = loud => {
   dispatchEvent(new Event('kukur-bark')); $('burst').classList.add('on'); setTimeout(() => $('burst').classList.remove('on'), 650);
   if (loud || sound) try { ac ??= new (window.AudioContext || webkitAudioContext)(); ac.resume(); woof(ac.currentTime + .02); woof(ac.currentTime + .32); } catch {}
 };
-for (const id of ['walker', 'heroBark', 'stage', 'studio']) $(id).addEventListener('click', () => bark(true));
+addEventListener('kukur-caught', () => bark(false));
+for (const id of ['walker', 'heroBark', 'hero3d', 'stage', 'studio']) $(id).addEventListener('click', () => bark(true));
 $('sound').onclick = e => { sound = !sound; e.target.setAttribute('aria-pressed', sound); e.target.textContent = 'Bark sound: ' + (sound ? 'on' : 'off'); if (sound) bark(true); };
 setInterval(() => { if (!document.hidden && !still) bark(false); }, 9000);
 
@@ -102,6 +103,13 @@ const gen = () => { let a, h; do { a = pick(Object.keys(A)); h = pick(Object.key
   $('gFace').innerHTML = face(a, h); $('gName').textContent = `${A[a][0]} the ${H[h][0]}`; $('gText').textContent = `A ${a} ${pick(P)}, ${pick(M)}. Best for ${H[h][2]}.`; $('gLine').textContent = `“${H[h][3]}”`; };
 $('gNew').onclick = gen; gen();
 $('faces').innerHTML = [['cat', 'detective', 'Hunts for hidden deals'], ['elephant', 'chef', 'Never forgets an order'], ['parrot', 'dj', 'Repeats your jingle'], ['monkey', 'rider', 'Takes every shortcut'], ['squirrel', 'astronaut', 'Saves up for launch day'], ['owl', 'teacher', 'Explains it by midnight']].map(f => `<li>${face(f[0], f[1])}<h3>${A[f[0]][0]} the ${H[f[1]][0]}</h3><p>${f[2]}</p></li>`).join('');
+
+/* Hero idea card and ticker */
+const IDEAS = [['monkey', 'rider', 'The same street, every day', 'Riders repeat one short loop until people know your name.'], ['cat', 'detective', 'Find the hidden bike', 'Scan five branded bikes around the area to win.'], ['elephant', 'chef', 'A coupon from next door', 'Two businesses send customers to each other.'], ['owl', 'teacher', 'Ask the expert avatar', 'Your specialist explains one thing in 30 seconds.']];
+let idea = 0; const showIdea = n => { idea = (n + IDEAS.length) % IDEAS.length; const d = IDEAS[idea]; $('iPic').innerHTML = face(d[0], d[1]); $('iName').textContent = d[2]; $('iText').textContent = d[3]; $('iBars').innerHTML = IDEAS.map((_, i) => `<i class="${i <= idea ? 'on' : ''}"></i>`).join(''); };
+$('iPrev').onclick = () => showIdea(idea - 1); $('iNext').onclick = () => showIdea(idea + 1); showIdea(0);
+const paw = '<svg viewBox="0 0 24 24"><ellipse cx="12" cy="16" rx="6" ry="5"/><circle cx="4.5" cy="10" r="2.6"/><circle cx="9.5" cy="5.5" r="2.6"/><circle cx="14.5" cy="5.5" r="2.6"/><circle cx="19.5" cy="10" r="2.6"/></svg>';
+$('tick').innerHTML = Array(4).fill(['Bikes', 'Autos', 'AI avatars', 'Bhow bhow!', 'Shop counters', 'Cabs', 'Festival offers', 'QR tracking'].map(w => `<span>${w}</span>${paw}`).join('')).join('');
 
 /* Estimator: campaign size only, never a price */
 const C = [['bikes', 'Bikes', 1], ['autos', 'Autos', 0], ['cabs', 'Cabs', 0], ['shops', 'Shop counters', 0], ['video', 'AI avatar videos', 1], ['creator', 'Creator avatars', 0]];

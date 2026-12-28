@@ -62,17 +62,25 @@ const furInk = ink(.009, 1);
 const grad = new T.DataTexture(new Uint8Array([95, 95, 205, 255]), 4, 1, T.RedFormat); grad.minFilter = grad.magFilter = T.NearestFilter; grad.needsUpdate = true;
 export const toon = (color, o = {}) => new T.MeshToonMaterial({ color, gradientMap: grad, ...o });
 
+const realEye = (a, b) => { const c = document.createElement('canvas'); c.width = 1024; c.height = 512; const q = c.getContext('2d'), dot = (x, y, r, f) => { q.fillStyle = f; q.beginPath(); q.arc(x, y, r, 0, 7); q.fill(); }; q.fillStyle = '#3a2a26'; q.fillRect(0, 0, 1024, 512); dot(512, 256, 178, '#0d0908'); const g = q.createRadialGradient(512, 290, 50, 512, 256, 160); g.addColorStop(0, b); g.addColorStop(.75, a); g.addColorStop(1, '#0f0b0a'); dot(512, 256, 160, g); q.lineWidth = 1.6; for (let i = 0; i < 150; i++) { const t = i / 150 * 6.283, l = 95 + (i * 37 % 60); q.strokeStyle = i % 2 ? '#ffffff26' : '#00000038'; q.beginPath(); q.moveTo(512 + Math.cos(t) * 70, 256 + Math.sin(t) * 70); q.lineTo(512 + Math.cos(t) * l, 256 + Math.sin(t) * l); q.stroke(); } const p = q.createRadialGradient(512, 256, 66, 512, 256, 82); p.addColorStop(0, '#050404'); p.addColorStop(1, '#05040400'); dot(512, 256, 82, p); const sh = q.createLinearGradient(0, 80, 0, 260); sh.addColorStop(0, '#000000d0'); sh.addColorStop(1, '#00000000'); q.fillStyle = sh; q.fillRect(0, 0, 1024, 260); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return t; };
 const eyeTex = (a, b) => { const c = document.createElement('canvas'); c.width = 512; c.height = 256; const q = c.getContext('2d'), dot = (x, y, r, f) => { q.fillStyle = f; q.beginPath(); q.arc(x, y, r, 0, 7); q.fill(); }; q.fillStyle = '#f4efe8'; q.fillRect(0, 0, 512, 256); dot(256, 128, 92, '#140c0a'); const g = q.createLinearGradient(0, 70, 0, 190); g.addColorStop(0, a); g.addColorStop(1, b); dot(256, 128, 80, g); dot(256, 126, 46, '#0b0808'); dot(280, 100, 15, '#fff'); dot(232, 156, 8, '#ffffffcc'); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t; };
+
+const addTo = (p, geom, m, x = 0, y = 0, z = 0) => { const o = new T.Mesh(geom, m); o.position.set(x, y, z); o.castShadow = true; p.add(o); return o; };
+function features(head, jaw, real) {
+  const add = addTo;
+  const tongue = add(jaw, new T.CapsuleGeometry(.032, .17, 6, 14), toon('#e8566a'), .17, .03); tongue.rotation.z = Math.PI / 2 - .05; tongue.scale.set(.35, 1, 1.1);
+  const nose = add(head, new T.SphereGeometry(.05, 28, 20), new T.MeshStandardMaterial({ color: '#17141a', roughness: .22 }), .49, -.045); nose.scale.set(.8, .82, 1.12); const shine = add(head, new T.SphereGeometry(.011, 12, 8), new T.MeshBasicMaterial({ color: '#fff' }), .515, -.014, .014); shine.castShadow = false;
+  const eyes = []; for (const s of [1, -1]) { const e = add(head, new T.SphereGeometry(.05, 32, 24), real ? new T.MeshPhysicalMaterial({ map: s > 0 ? realEye('#3f7fa8', '#a9d3e6') : realEye('#4a2410', '#9c5a24'), roughness: .12, clearcoat: 1, clearcoatRoughness: .04, emissive: '#ffffff', emissiveIntensity: .55 }) : new T.MeshBasicMaterial({ map: s > 0 ? eyeTex('#4fb4ea', '#b9ecff') : eyeTex('#5a2a10', '#d98a3a') }), real ? .17 : .178, .056, (real ? .099 : .104) * s); if (real) { e.scale.setScalar(.94); e.material.emissiveMap = e.material.map; } e.rotation.y = -(real ? .3 : .62) * s; e.userData.base = e.rotation.y; eyes.push(e); }
+  return eyes;
+}
 
 export function kukur() {
   const G = sculpt(), g = new T.Group(), id = new T.Matrix4();
   const fur = (p, geom, x = 0, y = 0, z = 0) => { const o = new T.Group(); o.position.set(x, y, z); const m = new T.InstancedMesh(geom, furMat, SH); for (let i = 0; i < SH; i++) m.setMatrixAt(i, id); m.frustumCulled = false; o.add(m); const sh = new T.Mesh(geom, new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false })); sh.castShadow = true; o.add(sh, new T.Mesh(geom, furInk)); p.add(o); return o; };
-  const add = (p, geom, m, x = 0, y = 0, z = 0) => { const o = new T.Mesh(geom, m); o.position.set(x, y, z); o.castShadow = true; p.add(o); return o; };
+  const add = addTo;
   fur(g, G.torso); const legs = [fur(g, G.fore, .38, .965, .165), fur(g, G.fore, .38, .965, -.165), fur(g, G.hind, -.42, .985, .14), fur(g, G.hind, -.42, .985, -.14)], tail = fur(g, G.tail, -.56, 1.1);
   const head = new T.Group(); head.position.set(.8, 1.54, 0); g.add(head); fur(head, G.head); const jaw = fur(head, G.jaw, .1, -.115);
-  const tongue = add(jaw, new T.CapsuleGeometry(.032, .17, 6, 14), toon('#e8566a'), .17, .03); tongue.rotation.z = Math.PI / 2 - .05; tongue.scale.set(.35, 1, 1.1);
-  const nose = add(head, new T.SphereGeometry(.05, 28, 20), new T.MeshStandardMaterial({ color: '#17141a', roughness: .22 }), .49, -.045); nose.scale.set(.8, .82, 1.12); const shine = add(head, new T.SphereGeometry(.011, 12, 8), new T.MeshBasicMaterial({ color: '#fff' }), .515, -.014, .014); shine.castShadow = false;
-  for (const s of [1, -1]) { const e = add(head, new T.SphereGeometry(.05, 32, 24), new T.MeshBasicMaterial({ map: s > 0 ? eyeTex('#4fb4ea', '#b9ecff') : eyeTex('#5a2a10', '#d98a3a') }), .178, .056, .104 * s); e.rotation.y = -.62 * s; }
+  features(head, jaw, false);
   const dir = new T.Vector3(.28, .32, 0).normalize(), col = add(g, new T.TorusGeometry(.248, .036, 14, 44), toon('#1f5fd0'), .58, 1.255); col.quaternion.setFromUnitVectors(new T.Vector3(0, 0, 1), dir); col.add(new T.Mesh(col.geometry, ink(.008)));
   const sh = new T.Shape(); sh.moveTo(-.19, 0); sh.quadraticCurveTo(0, .05, .19, 0); sh.quadraticCurveTo(.1, -.17, 0, -.3); sh.quadraticCurveTo(-.1, -.17, -.19, 0); const bg = new T.ShapeGeometry(sh, 16), bp = bg.attributes.position; for (let i = 0; i < bp.count; i++) bp.setZ(i, -(bp.getX(i) ** 2) * 3.2); bg.computeVertexNormals();
   const ban = add(g, bg, toon('#1f5fd0', { side: T.DoubleSide }), .865, 1.15); ban.rotation.set(0, Math.PI / 2, 0); ban.rotateX(.12);
@@ -89,4 +97,43 @@ export function sprites() {
   for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; k.legs.forEach((l, j) => l.rotation.z = Math.sin(a + [0, Math.PI, Math.PI * .85, -.15 * Math.PI][j]) * .42); k.g.position.y = Math.abs(Math.sin(a)) * .03; k.head.rotation.z = Math.sin(a * 2) * .04; k.tail.rotation.x = Math.sin(a) * .3; k.jaw.rotation.z = -.14; walk.push(shot()); }
   k.legs.forEach(l => l.rotation.z = 0); k.g.position.y = 0; for (const o of [0, 1]) { k.head.rotation.z = o * .25; k.jaw.rotation.z = -.1 - o * .5; bark.push(shot()); }
   r.dispose(); r.forceContextLoss(); return { walk, bark };
+}
+
+/* Studio Kukur: sitting, with longer fur and soft photographic light instead of ink and cel shading. */
+const RS = innerWidth < 760 ? 16 : 34;
+const realMat = scale => new T.ShaderMaterial({ vertexColors: true, uniforms: { N: { value: RS }, k: { value: scale } },
+  vertexShader: `attribute float len; uniform float N,k; varying vec3 vN,vB,vC,vW,vT; varying float vS;
+  void main(){ float s=float(gl_InstanceID)/N; vS=s; vB=position; vC=color; vec3 wob=vec3(sin(position.y*23.+position.z*17.),0.,sin(position.y*19.+position.x*21.))*.35;
+  vec3 comb=vec3(-.35,-1.,0.)+wob; comb-=normal*dot(comb,normal); float l=len*k; vec3 p=position+normal*l*s*.72+comb*l*s*s*.8; vT=normalize(mat3(modelMatrix)*(normal*.72+comb*1.6*s)); vN=normalize(mat3(modelMatrix)*normal); vec4 w=modelMatrix*vec4(p,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`,
+  fragmentShader: `varying vec3 vN,vB,vC,vW,vT; varying float vS;
+  float h(vec3 p){ p=fract(p*.3183+.1); p*=17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
+  float ns(vec3 p){ vec3 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(mix(h(i),h(i+vec3(1,0,0)),f.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x),f.y),mix(mix(h(i+vec3(0,0,1)),h(i+vec3(1,0,1)),f.x),mix(h(i+vec3(0,1,1)),h(i+vec3(1,1,1)),f.x),f.y),f.z); }
+  void main(){ vec3 q=vB*165., c=floor(q); float r=h(c); if(vS>0.){ if(r<vS*.9) discard; vec3 j=vec3(h(c+3.1),h(c+7.7),h(c+5.3))*.5-.25; if(length(fract(q)-.5-j)>.8*(1.-vS*.72)) discard; }
+  vec3 n=normalize(vN), v=normalize(cameraPosition-vW), t=normalize(vT), K=normalize(vec3(-.55,.75,.75)), R=normalize(vec3(.75,.45,-.6));
+  float clump=ns(vB*26.), key=clamp((dot(n,K)+.35)/1.35,0.,1.); key*=key; float tk=dot(t,normalize(K+v)), sp=pow(sqrt(max(1.-tk*tk,0.)),26.)*key;
+  vec3 alb=vC*(.84+.28*clump)*(.94+.12*r); float ao=mix(.42,1.08,pow(vS,.7)); vec3 amb=mix(vec3(.2,.24,.4),vec3(.5,.56,.72),n.y*.5+.5);
+  vec3 col=alb*ao*(amb*.72+vec3(1.12,1.02,.9)*key*1.05)+vec3(1.,.93,.8)*sp*.12*vS; float f=pow(1.-max(dot(n,v),0.),2.4); col+=(alb*.6+.25)*vec3(.55,.75,1.25)*f*(.25+1.3*smoothstep(-.1,.8,dot(n,R)))*vS*.75;
+  gl_FragColor=vec4(col,1.);
+#include <colorspace_fragment>
+  }` });
+let sitGeo;
+export function sitting() {
+  const S = sculpt(); sitGeo ??= (() => {
+    const pair = f => [f(1), f(-1)].flat(1), toes = (x, y, z) => [-.038, 0, .038].map(o => [V(x, y, z + o), V(x + .04, y - .012, z + o * 1.15), .036, .031]);
+    const body = blob([[V(-.3, .3), V(-.12, .62), .27, .25], [V(-.12, .62), V(.1, .93), .25, .235], [V(.1, .93), V(.19, 1.18), .235, .185], [V(.19, 1.18), V(.33, 1.45), .185, .15],
+      ...pair(s => [[V(.1, .92, .11 * s), V(.17, .68, .145 * s), .15, .095]])], .15);
+    const legs = blob(pair(s => [[V(.16, .74, .145 * s), V(.2, .4, .14 * s), .088, .066], [V(.2, .4, .14 * s), V(.23, .1, .14 * s), .06, .053], [V(.23, .085, .14 * s), V(.3, .062, .14 * s), .058, .058], ...toes(.335, .05, .14 * s)]), .045);
+    const hips = blob(pair(s => [[V(-.24, .33, .17 * s), V(.07, .31, .275 * s), .2, .125], [V(.07, .27, .285 * s), V(-.1, .09, .285 * s), .1, .06], [V(-.1, .075, .29 * s), V(.17, .062, .3 * s), .062, .06], ...toes(.2, .05, .305 * s)]), .06);
+    const f = p => smin(smin(body(p), hips(p), .07), legs(p), .05), sh = (c, k) => c.clone().multiplyScalar(k);
+    const curve = blob([[V(0, 0, 0), V(-.06, -.03, .2), .075, .085], [V(-.06, -.03, .2), V(.06, -.04, .42), .085, .095], [V(.06, -.04, .42), V(.3, -.05, .54), .095, .085], [V(.3, -.05, .54), V(.5, -.06, .5), .085, .035]], .1);
+    return { body: mesh(f, [-.68, -.03, -.5], [.52, 1.66, .5], innerWidth < 760 ? .026 : .021, (p, n) => { const z = Math.abs(p[2]); let c = mix(TAN, DARK, ss(-.02, -.22, p[0] - (p[1] - .6) * .5) * ss(.55, .8, p[1]) * .85); c = mix(c, CREAM, ss(.35, .75, n[0]) * ss(.2, .1, z) * ss(.45, .6, p[1])); c = mix(c, CREAM, ss(.33, .2, p[1] + Math.sin(p[2] * 40) * .015) * ss(.0, .14, p[0])); return sh(c, (1 - .42 * ss(1.24, 1.42, p[1]) * ss(.1, .3, p[0])) * (.62 + .38 * ss(-.02, .16, p[1])) * (1 - .4 * ss(.12, .05, z) * ss(.6, .4, p[1]) * ss(0, .1, p[0]))); }, p => { const z = Math.abs(p[2]); return p[1] < .3 && p[0] > .08 ? .016 : .038 + .055 * ss(.0, .16, p[0]) * ss(.24, .1, z) * ss(.6, .85, p[1]) + .014 * ss(.6, .3, p[1]) * ss(.1, -.1, p[0]); }),
+      tail: mesh(curve, [-.24, -.2, -.14], [.62, .12, .7], .022, p => mix(mix(TAN, DARK, .35), CREAM, ss(.28, .42, p[0])), () => .085) };
+  })();
+  const g = new T.Group(), id = new T.Matrix4(), M = realMat(1), MH = realMat(1.25), part = (p, geom, m, x = 0, y = 0, z = 0) => { const o = new T.Group(); o.position.set(x, y, z); const f = new T.InstancedMesh(geom, m, RS); for (let i = 0; i < RS; i++) f.setMatrixAt(i, id); f.frustumCulled = false; const s = new T.Mesh(geom, new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false })); s.castShadow = true; o.add(f, s); p.add(o); return o; };
+  part(g, sitGeo.body, M); const tail = part(g, sitGeo.tail, M, -.46, .15, 0), head = new T.Group(); head.rotation.order = 'YZX'; head.position.set(.37, 1.525, 0); head.scale.setScalar(1.2); g.add(head); part(head, S.head, MH); const jaw = part(head, S.jaw, MH, .1, -.115), eyes = features(head, jaw, true);
+  const wm = new T.MeshBasicMaterial({ color: '#f5efe6', transparent: true, opacity: .75 }); for (const s of [1, -1]) for (let i = 0; i < 6; i++) { const y = -.06 - (i % 3) * .022, x = .37 + (i > 2 ? .05 : 0), l = .13 + (i * 7 % 4) * .018; head.add(new T.Mesh(new T.TubeGeometry(new T.QuadraticBezierCurve3(new T.Vector3(x, y, .06 * s), new T.Vector3(x + .03, y + .02, (.06 + l * .55) * s), new T.Vector3(x - .04, y - .035 - (i % 3) * .03, (.06 + l) * s)), 10, .0013, 4), wm)); }
+  const col = addTo(g, new T.TorusGeometry(.225, .024, 16, 60), new T.MeshStandardMaterial({ color: '#ffc629', roughness: .55 }), .245, 1.27); col.quaternion.setFromUnitVectors(new T.Vector3(0, 0, 1), new T.Vector3(.3, .55, 0).normalize());
+  const tag = addTo(g, new T.CylinderGeometry(.062, .062, .014, 40), new T.MeshStandardMaterial({ color: '#ffd75a', metalness: .55, roughness: .28 }), .475, 1.09); tag.rotation.z = Math.PI / 2 - .12; const paw = new T.MeshBasicMaterial({ color: '#16233f' }); for (const [x, y, r] of [[0, -.012, .02], [-.026, .016, .009], [0, .025, .009], [.026, .016, .009]]) { const c = new T.Mesh(new T.CircleGeometry(r, 20), paw); c.position.set(.4855 + y * .12, 1.09 + y, -x); c.rotation.y = Math.PI / 2; g.add(c); }
+  const layers = n => { M.uniforms.N.value = MH.uniforms.N.value = n; g.traverse(o => { if (o.isInstancedMesh) o.count = n; }); };
+  return { g, head, jaw, tail, eyes, layers, max: RS };
 }

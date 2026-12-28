@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { kukur, live, sprites, toon, ink } from './dog.js';
+import { kukur, live, sitting, sprites, toon, ink } from './dog.js?v=6';
 const still = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const INK = toon('#16233f'), RED = toon('#e0364c'), YEL = toon('#ffc629'), WH = toon('#ffffff'), LINE = ink(.016), THIN = ink(.007);
 const add = (p, g, m, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, line = null) => { const o = new T.Mesh(g, m); o.position.set(x, y, z); o.rotation.set(rx, ry, rz); o.castShadow = o.receiveShadow = true; if (line) o.add(new T.Mesh(g, line)); p.add(o); return o; };
@@ -30,7 +30,27 @@ const run = (el, S, size, tick) => {
   S.r.setAnimationLoop(n => { const dt = Math.min(.05, (n - p) / 1000); p = n; if (!on) return; if (!still) t += dt; tick(t, still ? 0 : dt); S.r.render(S.s, S.c); });
 };
 
-try { /* Hero street */
+try { /* Studio hero: Kukur follows the offer */
+  const el = document.getElementById('hero3d'), hero = document.getElementById('top'), offer = document.getElementById('offer'), S = stage(el, 26), K = sitting(), TH = -1.27; S.s.add(K.g); K.g.rotation.y = TH; K.g.position.x = -.05; S.r.shadowMap.type = T.PCFSoftShadowMap;
+  const fl = new T.Mesh(new T.PlaneGeometry(14, 10), new T.ShadowMaterial({ color: '#040c26', opacity: .42 })); fl.rotation.x = -Math.PI / 2; fl.receiveShadow = true; S.s.add(fl);
+  const c = document.createElement('canvas'); c.width = c.height = 256; const q = c.getContext('2d'), gr = q.createRadialGradient(128, 128, 10, 128, 128, 126); gr.addColorStop(0, 'rgba(3,9,30,.8)'); gr.addColorStop(.55, 'rgba(3,9,30,.42)'); gr.addColorStop(1, 'rgba(3,9,30,0)'); q.fillStyle = gr; q.fillRect(0, 0, 256, 256); const bl = new T.Mesh(new T.PlaneGeometry(2.1, 1.7), new T.MeshBasicMaterial({ map: new T.CanvasTexture(c), transparent: true, depthWrite: false })); bl.rotation.x = -Math.PI / 2; bl.position.set(0, .004, 0); S.s.add(bl);
+  const $ = i => document.getElementById(i), nose = new T.Vector3(), P = { x: 0, y: 0 }; let last = -9, yaw = 0, pitch = 0, W = 1, H = 1, cool = 0, lap = 0, paused = still, speed = 0, shown = '', frames = 0, since = 0, level = 0, before = 0, settled = false;
+  // Lighter fur when the device is slow; undone if it does not make things smoother (a capped screen, for example)
+  const quality = n => { level = n; K.layers(Math.round(K.max * [1, .72, .55, .42][n])); S.r.setPixelRatio(Math.min(devicePixelRatio, [1.75, 1.4, 1.15, 1][n])); S.r.setSize(W, H, false); };
+  const move = e => { if (paused) return; const b = el.getBoundingClientRect(); speed += Math.hypot(e.movementX || 0, e.movementY || 0); P.x = e.clientX - b.left; P.y = e.clientY - b.top; last = performance.now(); }; hero.addEventListener('pointermove', move); hero.addEventListener('pointerdown', move);
+  $('chase').onclick = e => { paused = !paused; hero.classList.toggle('paused', paused); $('chase').textContent = paused ? 'Start the chase' : 'Pause the chase'; $('chase').setAttribute('aria-pressed', paused); }; if (still) { hero.classList.add('paused'); $('chase').textContent = 'Start the chase'; }
+  run(el, S, (w, h) => { W = w; H = h; P.x ||= w * .3; P.y ||= h * .35; const wide = w > 760; S.c.position.set(0, 1.28, wide ? Math.max(6.05, 8.2 * h / w) : Math.max(5.4, 4.5 * h / w)); S.c.lookAt(0, wide ? 1.1 : 1, 0); wide ? S.c.setViewOffset(w, h, -w * (w < 1000 ? .13 : .035), 0, w, h) : S.c.clearViewOffset(); }, (t, dt) => {
+    const now = performance.now(); if (now - since > 4000 || document.hidden) { frames = 0; since = now; } else if (++frames && now - since > 1500) { const fps = frames / (now - since) * 1000; if (!settled) { if (level && fps < before * 1.12) { quality(level - 1); settled = true; } else if (fps < 45 && level < 3) { before = fps; quality(level + 1); } else settled = true; } frames = 0; since = now; }
+    if (!paused && now - last > 2600) { lap += dt * .75; const tx = W * (.52 + .3 * Math.cos(lap)), ty = H * (.36 + .24 * Math.sin(lap * 1.7)); P.x += (tx - P.x) * .05; P.y += (ty - P.y) * .05; }
+    nose.set(.49, -.045, 0); K.head.localToWorld(nose); nose.project(S.c); const nx = (nose.x * .5 + .5) * W, ny = (-nose.y * .5 + .5) * H, dx = P.x - nx, dy = P.y - ny, dist = Math.hypot(dx, dy);
+    const yt = Math.max(-.95, Math.min(.95, (P.x - W * (W < 760 ? .5 : W < 1000 ? .63 : .535)) / (H * .62))), pt = Math.max(-.42, Math.min(.5, -(P.y - H * .3) / (H * .85))); const e = 1 - Math.pow(.0025, dt || .016); yaw += (yt - yaw) * e; pitch += (pt - pitch) * e; const o = live(K, t);
+    K.tail.rotation.set(0, Math.sin(t * (speed > 20 ? 9 : 4)) * .1, 0); K.head.rotation.y = -Math.PI / 2 + yaw - TH; K.head.rotation.z = pitch + o * .14; K.head.rotation.x = yaw * -.12 + Math.sin(t * .8) * .02; for (const y of K.eyes) { y.rotation.y = y.userData.base * .55 + (yt - yaw) * .5 + yaw * .22; y.rotation.z = (pt - pitch) * .5 + pitch * .2; } K.g.scale.y = 1 + Math.sin(t * 2) * .004;
+    offer.style.transform = `translate(${P.x + el.offsetLeft}px,${P.y + el.offsetTop}px)`; speed *= .94; if (dist < 38 && now - cool > 2500 && !paused) { cool = now; dispatchEvent(new Event('kukur-caught')); }
+    const v = Math.abs(dy) < 60 ? '' : dy < 0 ? 'Up' : 'Down', u = Math.abs(dx) < 60 ? '' : dx < 0 ? 'left' : 'right', say = now - cool < 1500 ? 'Got it!' : v && u ? `${v} ${u}` : v || (u ? u[0].toUpperCase() + u.slice(1) : 'Right here'), mood = now - cool < 1500 ? 'Very proud' : paused ? 'Resting' : dist < 130 ? 'So close' : speed > 60 ? 'Excited' : 'Curious';
+    if (say + mood !== shown) { shown = say + mood; $('wDir').textContent = say; $('wMood').textContent = mood; } const m = Math.max(Math.hypot(dx / W, dy / H) * 2, 1); $('wDot').setAttribute('transform', `translate(${dx / W * 2 / m * 38} ${dy / H * 2 / m * 38})`); });
+} catch (e) { console.warn('3D studio hero unavailable', e); }
+
+try { /* Street */
   const el = document.getElementById('stage'), S = stage(el, 32), A = auto(), K = kukur(), ride = new T.Group(); ride.add(A.g, K.g); K.g.position.set(-.2, 2.34, 0); K.g.scale.setScalar(1.12); S.s.add(ride); ride.rotation.y = -.42;
   add(S.s, new T.PlaneGeometry(90, 7), toon('#5d6f99'), 0, 0, .4, -Math.PI / 2); add(S.s, new T.PlaneGeometry(90, .5), WH, 0, .02, -3.3, -Math.PI / 2); add(S.s, new T.PlaneGeometry(90, 30), toon('#c9dcec'), 0, -.02, -14, -Math.PI / 2);
   const dash = [], city = [], sky = [], cols = ['#f7f3ea', '#bfe6ee', '#f6c08e', '#8fb8ea', '#f2f6f8', '#f4a3a6'].map(c => toon(c)), win = toon('#4a78b8'), lit = new T.MeshBasicMaterial({ color: '#e6f7fc' }), leaf = toon('#3fae7a');
