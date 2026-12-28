@@ -1,0 +1,143 @@
+// Add your public contact details here. Leave blank to hide the button.
+const CONTACT = { whatsapp: '', email: '' }; // whatsapp: country code and number, digits only
+{
+const $ = id => document.getElementById(id), still = matchMedia('(prefers-reduced-motion:reduce)').matches;
+const pick = a => a[Math.floor(Math.random() * a.length)];
+
+/* Bark: made in the browser, so there is no audio file. */
+let ac, sound = false;
+const woof = t => {
+  const o = ac.createOscillator(), f = ac.createBiquadFilter(), g = ac.createGain();
+  o.type = 'sawtooth'; o.frequency.setValueAtTime(240, t); o.frequency.exponentialRampToValueAtTime(430, t + .04); o.frequency.exponentialRampToValueAtTime(130, t + .17);
+  f.type = 'bandpass'; f.Q.value = 1.4; f.frequency.setValueAtTime(700, t); f.frequency.linearRampToValueAtTime(1250, t + .05); f.frequency.linearRampToValueAtTime(500, t + .18);
+  g.gain.setValueAtTime(.001, t); g.gain.exponentialRampToValueAtTime(.7, t + .02); g.gain.exponentialRampToValueAtTime(.001, t + .2);
+  o.connect(f).connect(g).connect(ac.destination); o.start(t); o.stop(t + .22);
+  const n = ac.createBufferSource(), b = ac.createBuffer(1, ac.sampleRate * .12, ac.sampleRate), d = b.getChannelData(0), ng = ac.createGain();
+  for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
+  n.buffer = b; ng.gain.value = .12; n.connect(ng).connect(ac.destination); n.start(t);
+};
+const W = $('walker'); let barkT;
+const bark = loud => {
+  W.classList.add('bark'); clearTimeout(barkT); barkT = setTimeout(() => W.classList.remove('bark'), 900);
+  dispatchEvent(new Event('kukur-bark'));
+  if (loud || sound) try { ac ??= new (window.AudioContext || webkitAudioContext)(); ac.resume(); woof(ac.currentTime + .02); woof(ac.currentTime + .32); } catch {}
+};
+for (const id of ['walker', 'heroBark', 'stage', 'studio']) $(id).addEventListener('click', () => bark(true));
+$('sound').onclick = e => { sound = !sound; e.target.setAttribute('aria-pressed', sound); e.target.textContent = 'Bark sound: ' + (sound ? 'on' : 'off'); if (sound) bark(true); };
+setInterval(() => { if (!document.hidden && !still) bark(false); }, 9000);
+
+/* Kukur walks along the first line of whichever heading is in view. */
+const heads = [...document.querySelectorAll('[data-walk]')];
+window.gsap?.ticker.lagSmoothing(0);
+let cur = null, x = 0, dir = 1, last = 0, hop = false; const pos = { x: 0, y: 0 };
+const line = h => { const r = document.createRange(); r.selectNodeContents(h); const b = r.getClientRects()[0]; return b && { l: b.left, r: b.right, y: h.getBoundingClientRect().top + scrollY - W.offsetHeight + parseFloat(getComputedStyle(h).fontSize) * .14 }; };
+const step = t => {
+  const dt = Math.min(.05, (t - last) / 1000); last = t;
+  let best = null, bd = 1e9;
+  for (const h of heads) { const b = h.getBoundingClientRect(); if (b.top > 100 && b.top < innerHeight - 40) { const d = Math.abs(b.top - innerHeight * .35); if (d < bd) { bd = d; best = h; } } }
+  if (best) {
+    const L = line(best), w = W.offsetWidth, max = Math.max(L.l, L.r - w);
+    if (best !== cur) {
+      const first = !cur; cur = best; x = L.l; dir = 1; W.style.visibility = 'visible';
+      if (first || still || !window.gsap) { pos.x = x; pos.y = L.y; }
+      else { hop = true; gsap.killTweensOf(pos); if (Math.abs(pos.y - L.y) > 400) { pos.x = x; pos.y = L.y - 110; } gsap.to(pos, { x, duration: .7, ease: 'none' }); gsap.to(pos, { y: L.y, duration: .7, ease: 'back.out(1.6)', onComplete: () => hop = false }); }
+    }
+    if (!hop) { if (!still && !W.classList.contains('bark')) { x += dir * 62 * dt; if (x >= max) { x = max; dir = -1; } if (x <= L.l) { x = L.l; dir = 1; } } pos.x = x; pos.y = L.y; }
+    W.classList.toggle('left', dir < 0);
+  }
+  W.classList.toggle('walk', !still && !W.classList.contains('bark'));
+  W.style.transform = `translate(${pos.x}px,${pos.y}px)`;
+  requestAnimationFrame(step);
+};
+(document.fonts?.ready ?? Promise.resolve()).then(() => requestAnimationFrame(step));
+
+/* Chip groups */
+const chips = (box, names, fn) => {
+  box.innerHTML = names.map((n, i) => `<button type="button" aria-pressed="${!i}">${n}</button>`).join('');
+  box.onclick = e => { const b = e.target.closest('button'); if (!b) return; [...box.children].forEach(c => c.setAttribute('aria-pressed', c === b)); fn([...box.children].indexOf(b)); };
+  fn(0);
+};
+
+/* Tracking sample */
+const T = [['Bikes', 84, 31, 9, 'Seen by many, scanned mostly when parked. A short code people can remember helps.'], ['Autos', 126, 44, 12, 'Passengers and people at signals have a little longer to read.'], ['Shop counters', 212, 118, 41, 'People are standing still, so more of them finish the scan.'], ['Avatar videos', 340, 96, 27, 'Good for attention. Test the first two seconds of each video.']];
+chips($('trackTabs'), T.map(t => t[0]), i => { const t = T[i]; $('tName').textContent = t[0]; $('tNote').textContent = t[4];
+  $('tBars').innerHTML = ['Scans or taps', 'Offers opened', 'Offers used'].map((n, k) => `<div class="bar"><span>${n}</span><span><i style="width:${t[k + 1] / 3.4}%"></i></span><span>${t[k + 1]}</span></div>`).join(''); });
+
+/* Outfits */
+const O = [['Captain Offer', 'A caped deal-hunter for discounts, coupons and launch days.'], ['Chef Kukur', 'Tastes everything first. Made for cafés, cloud kitchens and food brands.'], ['Techie Kukur', 'Glasses and an ID card, for apps, IT firms and hiring drives.'], ['Cricket Kukur', 'Match-day energy in plain colours, with no team logos to license.'], ['Kite Kukur', 'A Sankranti special for sky-high offers.']];
+chips($('outfits'), O.map(o => o[0]), i => { $('oName').textContent = O[i][0]; $('oText').textContent = O[i][1]; window.kukurOutfit = i; dispatchEvent(new Event('kukur-outfit')); });
+
+/* Original avatar faces */
+const A = {
+  cat: ['Billi', '#8d8f98', '<path d="M42 78L48 22 92 52ZM158 78l-6-56-44 30Z" fill="C"/>', '<path d="M94 118h12l-6 8Z" fill="#c92a20"/><path d="M58 118l-34-6M58 126l-34 6M142 118l34-6M142 126l34 6" stroke="#0c3b2e" stroke-width="3"/>'],
+  elephant: ['Haathi', '#7fa3b5', '<ellipse cx="36" cy="100" rx="32" ry="42" fill="C"/><ellipse cx="164" cy="100" rx="32" ry="42" fill="C"/>', '<path d="M100 112v34q0 20 22 16" stroke="#5f8496" stroke-width="22" fill="none" stroke-linecap="round"/>'],
+  parrot: ['Tota', '#2f9e5b', '<path d="M100 48Q84 14 104 10q-2 16 14 8-2 20-8 30Z" fill="#c92a20"/>', '<path d="M80 108q20-16 40 0-2 34-20 38-18-4-20-38Z" fill="#c92a20"/>'],
+  monkey: ['Bandar', '#8b5a34', '<circle cx="38" cy="96" r="22" fill="C"/><circle cx="162" cy="96" r="22" fill="C"/><circle cx="38" cy="96" r="11" fill="#ffd9ad"/><circle cx="162" cy="96" r="11" fill="#ffd9ad"/>', '<ellipse cx="100" cy="128" rx="36" ry="25" fill="#ffd9ad"/><path d="M80 130q20 16 40 0" stroke="#0c3b2e" stroke-width="5" fill="none" stroke-linecap="round"/>'],
+  squirrel: ['Gilli', '#b9682d', '<path d="M50 62q-8-34 10-38 14 10 18 32ZM150 62q8-34-10-38-14 10-18 32Z" fill="C"/>', '<ellipse cx="100" cy="120" rx="26" ry="20" fill="#ffe6c2"/><ellipse cx="100" cy="112" rx="8" ry="6" fill="#0c3b2e"/><path d="M92 128h16v13H92Z" fill="#fff" stroke="#0c3b2e" stroke-width="2"/>'],
+  owl: ['Ullu', '#a07a4a', '<path d="M46 70L42 26l34 24ZM154 70l4-44-34 24Z" fill="C"/>', '<path d="M90 108h20l-10 20Z" fill="#ffc414"/>']
+};
+const H = {
+  chef: ['chef', '<path d="M66 54V36q-16-22 8-28 26-14 52 0 24 6 8 28v18Z" fill="#fff" stroke="#0c3b2e" stroke-width="4"/>', 'food brands', 'One bite and I knew the whole menu.'],
+  rider: ['delivery rider', '<path d="M46 62q4-48 54-48t54 48Z" fill="#c92a20"/><rect x="46" y="56" width="108" height="9" fill="#0c3b2e"/>', 'delivery and quick commerce', 'Your offer is two signals away.'],
+  detective: ['detective', '<path d="M62 50q4-36 38-36t38 36Z" fill="#6b4a2c"/><rect x="38" y="46" width="124" height="11" rx="5" fill="#46301c"/>', 'shops with weekly deals', 'I followed the clues to a better price.'],
+  dj: ['DJ', '<path d="M42 100Q40 26 100 26t58 74" stroke="#0c3b2e" stroke-width="9" fill="none"/><rect x="28" y="82" width="20" height="38" rx="8" fill="#c92a20"/><rect x="152" y="82" width="20" height="38" rx="8" fill="#c92a20"/>', 'events and youth brands', 'Volume up. Prices down.'],
+  astronaut: ['astronaut', '<circle cx="100" cy="100" r="82" fill="#bfe6ee" fill-opacity=".25" stroke="#fff" stroke-width="10"/>', 'apps and new launches', 'Launching from Koramangala in three, two, one.'],
+  teacher: ['teacher', '<path d="M100 16l66 24-66 24-66-24Z" fill="#0c3b2e"/><path d="M152 44v26" stroke="#ffc414" stroke-width="5"/>', 'coaching and edtech', 'Homework: scan this before Friday.']
+};
+const M = ['shy but brilliant', 'always late, never wrong', 'dramatic about small things', 'speaks in film-style dialogue', 'proud of one terrible dance move', 'polite until someone mentions full price'];
+const P = ['from Church Street', 'from a Majestic bus stand', 'who lives in a Whitefield lift lobby', 'from a Jayanagar rooftop', 'who knows every Indiranagar shortcut', 'raised in an HSR cloud kitchen'];
+const face = (a, h) => { const [n, c, back, front] = A[a], eye = a === 'owl' ? 22 : 13;
+  return `<svg class="face" viewBox="0 0 200 200" role="img" aria-label="${n} the ${H[h][0]}"><circle cx="100" cy="100" r="96" fill="#ffc414"/><g>${back.replaceAll('C', c)}<circle cx="100" cy="104" r="58" fill="${c}"/><circle cx="78" cy="92" r="${eye}" fill="#fff"/><circle cx="122" cy="92" r="${eye}" fill="#fff"/><circle cx="80" cy="93" r="6.5" fill="#0c3b2e"/><circle cx="120" cy="93" r="6.5" fill="#0c3b2e"/>${front}</g>${H[h][1]}</svg>`; };
+let prev = '';
+const gen = () => { let a, h; do { a = pick(Object.keys(A)); h = pick(Object.keys(H)); } while (a + h === prev); prev = a + h;
+  $('gFace').innerHTML = face(a, h); $('gName').textContent = `${A[a][0]} the ${H[h][0]}`; $('gText').textContent = `A ${a} ${pick(P)}, ${pick(M)}. Best for ${H[h][2]}.`; $('gLine').textContent = `“${H[h][3]}”`; };
+$('gNew').onclick = gen; gen();
+$('faces').innerHTML = [['cat', 'detective', 'Hunts for hidden deals'], ['elephant', 'chef', 'Never forgets an order'], ['parrot', 'dj', 'Repeats your jingle'], ['monkey', 'rider', 'Takes every shortcut'], ['squirrel', 'astronaut', 'Saves up for launch day'], ['owl', 'teacher', 'Explains it by midnight']].map(f => `<li>${face(f[0], f[1])}<h3>${A[f[0]][0]} the ${H[f[1]][0]}</h3><p>${f[2]}</p></li>`).join('');
+
+/* Estimator: campaign size only, never a price */
+const C = [['bikes', 'Bikes', 1], ['autos', 'Autos', 0], ['cabs', 'Cabs', 0], ['shops', 'Shop counters', 0], ['video', 'AI avatar videos', 1], ['creator', 'Creator avatars', 0]];
+$('eCh').innerHTML = C.map(c => `<label class="check" for="c-${c[0]}"><input type="checkbox" id="c-${c[0]}"${c[2] ? ' checked' : ''}>${c[1]}</label>`).join('');
+const TIP = { shop: 'Start with shop counters and one nearby bike loop.', startup: 'Keep to one area first, then grow from the channel that worked.', it: 'Pair autos near tech parks with an expert avatar on LinkedIn.', big: 'Run two messages in two areas before going citywide.' };
+let brief = '';
+const est = () => {
+  const ty = $('eType').value, t = +$('eTime').value, big = ty === 'big' ? 2 : 1, on = k => $('c-' + k).checked, L = [];
+  if (on('bikes')) L.push([25 * big, 'bikes with QR stickers']); if (on('autos')) L.push([(t < 2 ? 50 : 100) * big, 'autos with your ad']);
+  if (on('cabs')) L.push([20 * big, 'cabs with seat-back cards']); if (on('shops')) L.push([(t < 2 ? 10 : 20) * big, 'shop counters']);
+  if (on('video')) L.push([[1, 2, 4, 8][t] * big, 'AI avatar videos']); if (on('creator')) L.push([(t < 2 ? 1 : 3) * big, 'creator avatars']);
+  if ($('eFest').checked) L.push([1, 'festival design and coupon']);
+  const time = $('eTime').selectedOptions[0].text, area = $('eArea').value;
+  $('rTitle').textContent = `About ${time} in ${area === 'My own neighbourhood' ? 'your neighbourhood' : area}`;
+  $('rList').innerHTML = L.map(l => `<li><b>${l[0]}</b><span>${l[1]}</span></li>`).join('') || '<li>Choose at least one channel to see an estimate.</li>';
+  $('rTip').textContent = TIP[ty]; $('copied').textContent = '';
+  brief = `Campaign brief for UQA\nBusiness: ${$('eType').selectedOptions[0].text}\nLength: ${time}\nArea: ${area}\n` + L.map(l => `- ${l[0]} ${l[1]}`).join('\n');
+  const q = encodeURIComponent(brief), box = $('contact'); box.textContent = '';
+  const link = (href, text) => { const a = document.createElement('a'); a.className = 'btn dark'; a.href = href; a.textContent = text; box.append(a, ' '); };
+  if (CONTACT.whatsapp) link(`https://wa.me/${CONTACT.whatsapp}?text=${q}`, 'Send on WhatsApp'); if (CONTACT.email) link(`mailto:${CONTACT.email}?subject=Campaign%20brief&body=${q}`, 'Send by email');
+};
+$('est').addEventListener('input', est); $('est').addEventListener('submit', e => e.preventDefault()); est();
+$('copy').onclick = async () => { try { await navigator.clipboard.writeText(brief); $('copied').textContent = 'Brief copied.'; } catch { $('copied').textContent = 'Your browser blocked copying. Select the text above instead.'; } };
+
+/* Ask Kukur: matches questions to prepared answers. No account or key needed. */
+const K = [
+  [/price|cost|rate|charge|budget|cheap|kitna|paisa|₹|rs\b/i, 'Every campaign is quoted separately. Use the estimator to see the likely size of your plan, and we confirm the cost after we understand your brief.', 'estimate'],
+  [/startup|launch|app\b/i, 'For a startup, I would pick one area and one launch day: bikes in the morning, a founder avatar video, then a city hunt.', 'startups'],
+  [/\bit\b.*(firm|compan)|tech|software|hiring|hire|engineer/i, 'For IT firms, autos near tech parks and an expert avatar on LinkedIn work well together.', 'it'],
+  [/big|enterprise|large|corporate|brand/i, 'Big companies can run a city takeover, own a new mascot, and test two messages in two areas.', 'big'],
+  [/shop|store|kirana|ration|rasan|salon|cafe|restaurant|gym|dukan/i, 'For a local shop, start with a counter QR card and bikes that loop around your neighbourhood.', 'shops'],
+  [/avatar|influencer|mascot|character|video|reel|social/i, 'We can use me, create an original character, or make an avatar of a real person with their written consent.', 'avatars'],
+  [/track|qr|scan|result|report|roi/i, 'Each channel gets its own QR code, so you can compare bikes, autos, shops and videos.', 'track'],
+  [/festival|diwali|holi|ugadi|sankranti|occasion/i, 'Festival campaigns get a themed design and their own coupon. Tick “Add a festival theme” in the estimator.', 'estimate'],
+  [/permission|legal|allowed|rto/i, 'Outdoor ads need the right permissions first, so we check that before anything goes on the road.'],
+  [/bike|auto|cab|rickshaw|vehicle/i, 'Your ad can go on bikes, autos and cabs. Bikes suit one neighbourhood, and autos cover more of the city.', 'estimate'],
+  [/contact|call|phone|email|whatsapp|talk/i, 'Fill in the estimator and copy your brief. Any contact options we have open appear beside it.', 'estimate'],
+  [/kukur|dog|bark|bhow|who are you/i, 'I am Kukur. My name is the Bhojpuri word for dog. Bhow bhow!'],
+  [/^(hi|hello|hey|namaste|namaskara)\b/i, 'Bhow! What kind of business do you have: a shop, a startup, an IT firm or a big company?']];
+const say = (t, me, to) => { const p = document.createElement('p'); p.textContent = t; if (me) p.className = 'me'; if (to) { const a = document.createElement('a'); a.href = '#' + to; a.textContent = 'Show me'; p.append(' ', a); } $('log').append(p); $('log').scrollTop = 1e6; };
+const ask = q => { say(q, true); const k = K.find(k => k[0].test(q)); setTimeout(() => { k ? say(k[1], false, k[2]) : say('I do not have an answer for that yet. I can help with shops, startups, IT firms, big companies, avatars, tracking and estimates.'); bark(false); }, 350); };
+say('Bhow! I am Kukur, UQA’s guide. I give quick prepared answers about advertising with us.');
+$('quick').innerHTML = ['I have a shop', 'I run a startup', 'How does tracking work?', 'What will it cost?'].map(q => `<button type="button">${q}</button>`).join('');
+$('quick').onclick = e => { if (e.target.tagName === 'BUTTON') ask(e.target.textContent); };
+$('cForm').onsubmit = e => { e.preventDefault(); const v = $('cIn').value.trim(); if (v) { $('cIn').value = ''; ask(v); } };
+const open = o => { $('chat').hidden = !o; $('chatBtn').setAttribute('aria-expanded', o); (o ? $('cIn') : $('chatBtn')).focus(); };
+$('chatBtn').onclick = () => open($('chat').hidden); $('chatX').onclick = () => open(false); addEventListener('keydown', e => { if (e.key === 'Escape' && !$('chat').hidden) open(false); });
+}
