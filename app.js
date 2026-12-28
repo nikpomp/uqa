@@ -1,5 +1,5 @@
 // Add your public contact details here. Leave blank to hide the button.
-const CONTACT = { whatsapp: '', email: '' }; // whatsapp: country code and number, digits only
+const CONTACT = { whatsapp: '', phone: '+917518987201', email: 'nikhil3nika@gmail.com' }; // whatsapp: country code and number, digits only
 {
 const $ = id => document.getElementById(id), still = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const pick = a => a[Math.floor(Math.random() * a.length)];
@@ -19,7 +19,7 @@ const woof = t => {
 const W = $('walker'); let barkT;
 const bark = loud => {
   W.classList.add('bark'); clearTimeout(barkT); barkT = setTimeout(() => W.classList.remove('bark'), 900);
-  dispatchEvent(new Event('kukur-bark'));
+  dispatchEvent(new Event('kukur-bark')); $('burst').classList.add('on'); setTimeout(() => $('burst').classList.remove('on'), 650);
   if (loud || sound) try { ac ??= new (window.AudioContext || webkitAudioContext)(); ac.resume(); woof(ac.currentTime + .02); woof(ac.currentTime + .32); } catch {}
 };
 for (const id of ['walker', 'heroBark', 'stage', 'studio']) $(id).addEventListener('click', () => bark(true));
@@ -31,7 +31,14 @@ const heads = [...document.querySelectorAll('[data-walk]')];
 window.gsap?.ticker.lagSmoothing(0);
 let cur = null, x = 0, dir = 1, last = 0, hop = false; const pos = { x: 0, y: 0 };
 const line = h => { const r = document.createRange(); r.selectNodeContents(h); const b = r.getClientRects()[0]; return b && { l: b.left, r: b.right, y: h.getBoundingClientRect().top + scrollY - W.offsetHeight + parseFloat(getComputedStyle(h).fontSize) * .14 }; };
+let pic; const paintWalker = t => { // swap the drawn dog for the 3D one when it is ready
+  const s = window.kukurSprites; if (!s) return;
+  if (!pic) { pic = document.createElement('canvas'); pic.width = 192; pic.height = 184; W.querySelector('svg').replaceWith(pic); W.classList.add('real'); }
+  const barking = W.classList.contains('bark'), f = barking ? s.bark[Math.floor(t / 110) % 2] : s.walk[still || hop ? 2 : Math.floor(t / 62) % 12], q = pic.getContext('2d');
+  q.clearRect(0, 0, 192, 184); q.drawImage(f, 0, 0);
+};
 const step = t => {
+  paintWalker(t);
   const dt = Math.min(.05, (t - last) / 1000); last = t;
   let best = null, bd = 1e9;
   for (const h of heads) { const b = h.getBoundingClientRect(); if (b.top > 100 && b.top < innerHeight - 40) { const d = Math.abs(b.top - innerHeight * .35); if (d < bd) { bd = d; best = h; } } }
@@ -69,25 +76,27 @@ chips($('outfits'), O.map(o => o[0]), i => { $('oName').textContent = O[i][0]; $
 
 /* Original avatar faces */
 const A = {
-  cat: ['Billi', '#8d8f98', '<path d="M42 78L48 22 92 52ZM158 78l-6-56-44 30Z" fill="C"/>', '<path d="M94 118h12l-6 8Z" fill="#c92a20"/><path d="M58 118l-34-6M58 126l-34 6M142 118l34-6M142 126l34 6" stroke="#0c3b2e" stroke-width="3"/>'],
+  cat: ['Billi', '#8d8f98', '<path d="M42 78L48 22 92 52ZM158 78l-6-56-44 30Z" fill="C"/>', '<path d="M94 118h12l-6 8Z" fill="#e0364c"/><path d="M58 118l-34-6M58 126l-34 6M142 118l34-6M142 126l34 6" stroke="#16233f" stroke-width="3"/>'],
   elephant: ['Haathi', '#7fa3b5', '<ellipse cx="36" cy="100" rx="32" ry="42" fill="C"/><ellipse cx="164" cy="100" rx="32" ry="42" fill="C"/>', '<path d="M100 112v34q0 20 22 16" stroke="#5f8496" stroke-width="22" fill="none" stroke-linecap="round"/>'],
-  parrot: ['Tota', '#2f9e5b', '<path d="M100 48Q84 14 104 10q-2 16 14 8-2 20-8 30Z" fill="#c92a20"/>', '<path d="M80 108q20-16 40 0-2 34-20 38-18-4-20-38Z" fill="#c92a20"/>'],
-  monkey: ['Bandar', '#8b5a34', '<circle cx="38" cy="96" r="22" fill="C"/><circle cx="162" cy="96" r="22" fill="C"/><circle cx="38" cy="96" r="11" fill="#ffd9ad"/><circle cx="162" cy="96" r="11" fill="#ffd9ad"/>', '<ellipse cx="100" cy="128" rx="36" ry="25" fill="#ffd9ad"/><path d="M80 130q20 16 40 0" stroke="#0c3b2e" stroke-width="5" fill="none" stroke-linecap="round"/>'],
-  squirrel: ['Gilli', '#b9682d', '<path d="M50 62q-8-34 10-38 14 10 18 32ZM150 62q8-34-10-38-14 10-18 32Z" fill="C"/>', '<ellipse cx="100" cy="120" rx="26" ry="20" fill="#ffe6c2"/><ellipse cx="100" cy="112" rx="8" ry="6" fill="#0c3b2e"/><path d="M92 128h16v13H92Z" fill="#fff" stroke="#0c3b2e" stroke-width="2"/>'],
+  parrot: ['Tota', '#2f9e5b', '<path d="M100 48Q84 14 104 10q-2 16 14 8-2 20-8 30Z" fill="#e0364c"/>', '<path d="M80 108q20-16 40 0-2 34-20 38-18-4-20-38Z" fill="#e0364c"/>'],
+  monkey: ['Bandar', '#8b5a34', '<circle cx="38" cy="96" r="22" fill="C"/><circle cx="162" cy="96" r="22" fill="C"/><circle cx="38" cy="96" r="11" fill="#ffd9ad"/><circle cx="162" cy="96" r="11" fill="#ffd9ad"/>', '<ellipse cx="100" cy="128" rx="36" ry="25" fill="#ffd9ad"/><path d="M80 130q20 16 40 0" stroke="#16233f" stroke-width="5" fill="none" stroke-linecap="round"/>'],
+  squirrel: ['Gilli', '#b9682d', '<path d="M50 62q-8-34 10-38 14 10 18 32ZM150 62q8-34-10-38-14 10-18 32Z" fill="C"/>', '<ellipse cx="100" cy="120" rx="26" ry="20" fill="#ffe6c2"/><ellipse cx="100" cy="112" rx="8" ry="6" fill="#16233f"/><path d="M92 128h16v13H92Z" fill="#fff" stroke="#16233f" stroke-width="2"/>'],
   owl: ['Ullu', '#a07a4a', '<path d="M46 70L42 26l34 24ZM154 70l4-44-34 24Z" fill="C"/>', '<path d="M90 108h20l-10 20Z" fill="#ffc414"/>']
 };
 const H = {
-  chef: ['chef', '<path d="M66 54V36q-16-22 8-28 26-14 52 0 24 6 8 28v18Z" fill="#fff" stroke="#0c3b2e" stroke-width="4"/>', 'food brands', 'One bite and I knew the whole menu.'],
-  rider: ['delivery rider', '<path d="M46 62q4-48 54-48t54 48Z" fill="#c92a20"/><rect x="46" y="56" width="108" height="9" fill="#0c3b2e"/>', 'delivery and quick commerce', 'Your offer is two signals away.'],
+  chef: ['chef', '<path d="M66 54V36q-16-22 8-28 26-14 52 0 24 6 8 28v18Z" fill="#fff" stroke="#16233f" stroke-width="4"/>', 'food brands', 'One bite and I knew the whole menu.'],
+  rider: ['delivery rider', '<path d="M46 62q4-48 54-48t54 48Z" fill="#e0364c"/><rect x="46" y="56" width="108" height="9" fill="#16233f"/>', 'delivery and quick commerce', 'Your offer is two signals away.'],
   detective: ['detective', '<path d="M62 50q4-36 38-36t38 36Z" fill="#6b4a2c"/><rect x="38" y="46" width="124" height="11" rx="5" fill="#46301c"/>', 'shops with weekly deals', 'I followed the clues to a better price.'],
-  dj: ['DJ', '<path d="M42 100Q40 26 100 26t58 74" stroke="#0c3b2e" stroke-width="9" fill="none"/><rect x="28" y="82" width="20" height="38" rx="8" fill="#c92a20"/><rect x="152" y="82" width="20" height="38" rx="8" fill="#c92a20"/>', 'events and youth brands', 'Volume up. Prices down.'],
+  dj: ['DJ', '<path d="M42 100Q40 26 100 26t58 74" stroke="#16233f" stroke-width="9" fill="none"/><rect x="28" y="82" width="20" height="38" rx="8" fill="#e0364c"/><rect x="152" y="82" width="20" height="38" rx="8" fill="#e0364c"/>', 'events and youth brands', 'Volume up. Prices down.'],
   astronaut: ['astronaut', '<circle cx="100" cy="100" r="82" fill="#bfe6ee" fill-opacity=".25" stroke="#fff" stroke-width="10"/>', 'apps and new launches', 'Launching from Koramangala in three, two, one.'],
-  teacher: ['teacher', '<path d="M100 16l66 24-66 24-66-24Z" fill="#0c3b2e"/><path d="M152 44v26" stroke="#ffc414" stroke-width="5"/>', 'coaching and edtech', 'Homework: scan this before Friday.']
+  teacher: ['teacher', '<path d="M100 16l66 24-66 24-66-24Z" fill="#16233f"/><path d="M152 44v26" stroke="#ffc414" stroke-width="5"/>', 'coaching and edtech', 'Homework: scan this before Friday.']
 };
 const M = ['shy but brilliant', 'always late, never wrong', 'dramatic about small things', 'speaks in film-style dialogue', 'proud of one terrible dance move', 'polite until someone mentions full price'];
 const P = ['from Church Street', 'from a Majestic bus stand', 'who lives in a Whitefield lift lobby', 'from a Jayanagar rooftop', 'who knows every Indiranagar shortcut', 'raised in an HSR cloud kitchen'];
-const face = (a, h) => { const [n, c, back, front] = A[a], eye = a === 'owl' ? 22 : 13;
-  return `<svg class="face" viewBox="0 0 200 200" role="img" aria-label="${n} the ${H[h][0]}"><circle cx="100" cy="100" r="96" fill="#ffc414"/><g>${back.replaceAll('C', c)}<circle cx="100" cy="104" r="58" fill="${c}"/><circle cx="78" cy="92" r="${eye}" fill="#fff"/><circle cx="122" cy="92" r="${eye}" fill="#fff"/><circle cx="80" cy="93" r="6.5" fill="#0c3b2e"/><circle cx="120" cy="93" r="6.5" fill="#0c3b2e"/>${front}</g>${H[h][1]}</svg>`; };
+let fid = 0;
+const face = (a, h) => { const [n, c, back, front] = A[a], k = 'f' + fid++, w = a === 'owl' ? 22 : 16;
+  const eye = (x, s) => `<g transform="translate(${x} 94)"><ellipse rx="${w}" ry="${w + 4}" fill="#fff" stroke="#16233f" stroke-width="3"/><ellipse cx="${s}" cy="1" rx="11" ry="15" fill="url(#${k}i)"/><ellipse cx="${s}" cy="2" rx="5" ry="8" fill="#0d1428"/><circle cx="${s + 4}" cy="-6" r="4.5" fill="#fff"/><circle cx="${s - 4}" cy="8" r="2.2" fill="#fff"/><path d="M${-w - 3} ${-w * .55}Q0 ${-w - 14} ${w + 3} ${-w * .55}" fill="none" stroke="#16233f" stroke-width="6" stroke-linecap="round"/></g>`;
+  return `<svg class="face" viewBox="0 0 200 200" role="img" aria-label="${n} the ${H[h][0]}"><defs><linearGradient id="${k}i" x2="0" y2="1"><stop stop-color="#123a8a"/><stop offset="1" stop-color="#59c3f0"/></linearGradient><clipPath id="${k}c"><circle cx="100" cy="104" r="58"/></clipPath></defs><circle cx="100" cy="100" r="96" fill="#bfe6ee"/><path d="M4 100a96 96 0 0 0 192 0L100 128Z" fill="#8fcfe0"/><g stroke="#16233f" stroke-width="4" stroke-linejoin="round">${back.replaceAll('C', c)}<circle cx="100" cy="104" r="58" fill="${c}"/></g><path clip-path="url(#${k}c)" d="M150 30Q178 120 60 164L170 180Z" fill="#16233f" opacity=".22"/><path d="M58 78q8-18 24-24" stroke="#fff" stroke-width="6" stroke-linecap="round" fill="none" opacity=".55"/>${eye(77, 2)}${eye(123, -2)}${front}<g stroke="#16233f" stroke-width="3" stroke-linejoin="round">${H[h][1]}</g></svg>`; };
 let prev = '';
 const gen = () => { let a, h; do { a = pick(Object.keys(A)); h = pick(Object.keys(H)); } while (a + h === prev); prev = a + h;
   $('gFace').innerHTML = face(a, h); $('gName').textContent = `${A[a][0]} the ${H[h][0]}`; $('gText').textContent = `A ${a} ${pick(P)}, ${pick(M)}. Best for ${H[h][2]}.`; $('gLine').textContent = `“${H[h][3]}”`; };
@@ -112,7 +121,7 @@ const est = () => {
   brief = `Campaign brief for UQA\nBusiness: ${$('eType').selectedOptions[0].text}\nLength: ${time}\nArea: ${area}\n` + L.map(l => `- ${l[0]} ${l[1]}`).join('\n');
   const q = encodeURIComponent(brief), box = $('contact'); box.textContent = '';
   const link = (href, text) => { const a = document.createElement('a'); a.className = 'btn dark'; a.href = href; a.textContent = text; box.append(a, ' '); };
-  if (CONTACT.whatsapp) link(`https://wa.me/${CONTACT.whatsapp}?text=${q}`, 'Send on WhatsApp'); if (CONTACT.email) link(`mailto:${CONTACT.email}?subject=Campaign%20brief&body=${q}`, 'Send by email');
+  if (CONTACT.whatsapp) link(`https://wa.me/${CONTACT.whatsapp}?text=${q}`, 'Send on WhatsApp'); if (CONTACT.email) link(`mailto:${CONTACT.email}?subject=Campaign%20brief&body=${q}`, 'Send by email'); if (CONTACT.phone) link('tel:' + CONTACT.phone, 'Call us');
 };
 $('est').addEventListener('input', est); $('est').addEventListener('submit', e => e.preventDefault()); est();
 $('copy').onclick = async () => { try { await navigator.clipboard.writeText(brief); $('copied').textContent = 'Brief copied.'; } catch { $('copied').textContent = 'Your browser blocked copying. Select the text above instead.'; } };
@@ -129,7 +138,7 @@ const K = [
   [/festival|diwali|holi|ugadi|sankranti|occasion/i, 'Festival campaigns get a themed design and their own coupon. Tick “Add a festival theme” in the estimator.', 'estimate'],
   [/permission|legal|allowed|rto/i, 'Outdoor ads need the right permissions first, so we check that before anything goes on the road.'],
   [/bike|auto|cab|rickshaw|vehicle/i, 'Your ad can go on bikes, autos and cabs. Bikes suit one neighbourhood, and autos cover more of the city.', 'estimate'],
-  [/contact|call|phone|email|whatsapp|talk/i, 'Fill in the estimator and copy your brief. Any contact options we have open appear beside it.', 'estimate'],
+  [/contact|call|phone|email|whatsapp|talk/i, 'Call +91 75189 87201 or email nikhil3nika@gmail.com. You can also send your brief from the estimator.', 'contact-us'],
   [/kukur|dog|bark|bhow|who are you/i, 'I am Kukur. My name is the Bhojpuri word for dog. Bhow bhow!'],
   [/^(hi|hello|hey|namaste|namaskara)\b/i, 'Bhow! What kind of business do you have: a shop, a startup, an IT firm or a big company?']];
 const say = (t, me, to) => { const p = document.createElement('p'); p.textContent = t; if (me) p.className = 'me'; if (to) { const a = document.createElement('a'); a.href = '#' + to; a.textContent = 'Show me'; p.append(' ', a); } $('log').append(p); $('log').scrollTop = 1e6; };
