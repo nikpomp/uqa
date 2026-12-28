@@ -1,5 +1,6 @@
 // Add your public contact details here. Leave blank to hide the button.
 const CONTACT = { whatsapp: '', phone: '+917518987201', email: 'nikhil3nika@gmail.com' }; // whatsapp: country code and number, digits only
+const CHAT_URL = 'https://uqa-kukur.uqa-chat.workers.dev/'; // Kukur's free AI chat server; blank uses prepared answers only
 {
 const $ = id => document.getElementById(id), still = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const pick = a => a[Math.floor(Math.random() * a.length)];
@@ -150,11 +151,26 @@ const K = [
   [/kukur|dog|bark|bhow|who are you/i, 'I am Kukur. My name is the Bhojpuri word for dog. Bhow bhow!'],
   [/^(hi|hello|hey|namaste|namaskara)\b/i, 'Bhow! What kind of business do you have: a shop, a startup, an IT firm or a big company?']];
 const say = (t, me, to) => { const p = document.createElement('p'); p.textContent = t; if (me) p.className = 'me'; if (to) { const a = document.createElement('a'); a.href = '#' + to; a.textContent = 'Show me'; p.append(' ', a); } $('log').append(p); $('log').scrollTop = 1e6; };
-const ask = q => { say(q, true); const k = K.find(k => k[0].test(q)); setTimeout(() => { k ? say(k[1], false, k[2]) : say('I do not have an answer for that yet. I can help with shops, startups, IT firms, big companies, avatars, tracking and estimates.'); bark(false); }, 350); };
-say('Bhow! I am Kukur, UQA’s guide. I give quick prepared answers about advertising with us.');
+const prepared = q => { const k = K.find(k => k[0].test(q)); k ? say(k[1], false, k[2]) : say('I do not have an answer for that yet. Call +91 75189 87201 or email nikhil3nika@gmail.com and the team will help.', false, 'contact-us'); };
+const past = []; let waiting = false;
+const ask = async q => {
+  if (waiting) return; waiting = true; say(q, true); past.push({ role: 'user', content: q });
+  if (!CHAT_URL) await new Promise(r => setTimeout(r, 350));
+  else {
+    const dots = document.createElement('p'); dots.textContent = 'Kukur is thinking…'; $('log').append(dots); $('log').scrollTop = 1e6;
+    try {
+      const res = await fetch(CHAT_URL, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ messages: past.slice(-6) }), signal: AbortSignal.timeout(12000) });
+      if (!res.ok) throw new Error(res.status);
+      const { reply } = await res.json(); if (!reply) throw new Error('empty');
+      dots.remove(); say(reply); past.push({ role: 'assistant', content: reply }); bark(false); waiting = false; return;
+    } catch { dots.remove(); past.pop(); }
+  }
+  prepared(q); bark(false); waiting = false;
+};
+say(CHAT_URL ? 'Bhow! I am Kukur, UQA’s AI guide. Ask me about advertising with us. I can make mistakes, so please confirm details with the team. Questions are processed by Cloudflare, so do not share private information.' : 'Bhow! I am Kukur, UQA’s guide. I give quick prepared answers about advertising with us.');
 $('quick').innerHTML = ['I have a shop', 'I run a startup', 'How does tracking work?', 'What will it cost?'].map(q => `<button type="button">${q}</button>`).join('');
 $('quick').onclick = e => { if (e.target.tagName === 'BUTTON') ask(e.target.textContent); };
-$('cForm').onsubmit = e => { e.preventDefault(); const v = $('cIn').value.trim(); if (v) { $('cIn').value = ''; ask(v); } };
+$('cForm').onsubmit = e => { e.preventDefault(); const v = $('cIn').value.trim(); if (v && !waiting) { $('cIn').value = ''; ask(v); } };
 const open = o => { $('chat').hidden = !o; $('chatBtn').setAttribute('aria-expanded', o); (o ? $('cIn') : $('chatBtn')).focus(); };
 $('chatBtn').onclick = () => open($('chat').hidden); $('chatX').onclick = () => open(false); addEventListener('keydown', e => { if (e.key === 'Escape' && !$('chat').hidden) open(false); });
 }
